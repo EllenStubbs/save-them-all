@@ -33,7 +33,9 @@ nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visibl
 .hero{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 36px}
 .hero h1{font-size:clamp(32px,5vw,48px);font-weight:900;max-width:16em}
 .hero p{margin:10px 0 20px;max-width:60ch;font-size:17px}
-.search{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:10px;background:#fff;padding:10px;border-radius:18px;box-shadow:0 10px 30px rgba(60,20,10,.25);max-width:860px}
+.near{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;font-size:15px}
+.link{font:inherit;font-weight:800;color:#fff;background:none;border:0;padding:10px 0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.search{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) auto;max-width:1040px;gap:10px;background:#fff;padding:10px;border-radius:18px;box-shadow:0 10px 30px rgba(60,20,10,.25);max-width:860px}
 .search input,.search select{font:inherit;font-size:16px;border:0;background:#f6f1f3;color:#2b1d2e;border-radius:12px;padding:12px 14px;min-height:48px;width:100%}
 .btn{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 20px;min-height:48px;cursor:pointer;background:var(--ink);color:var(--bg)}
 .btn.alt{background:var(--band);color:#fff}
@@ -94,6 +96,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .step .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--band);color:#fff;font-weight:900;margin-bottom:10px}
 footer{border-top:2px solid var(--line);padding:24px max(5vw,16px);color:var(--soft);font-size:14px;text-align:center}
 @media(max-width:860px){.wrap,.tool{grid-template-columns:1fr}.sheet{grid-template-columns:1fr}}
+@media(max-width:860px){.search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.search input[type=search]{grid-column:1/-1}}
 @media(max-width:600px){.search{grid-template-columns:1fr}.form{grid-template-columns:1fr}.traits{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 </style>
@@ -114,9 +117,12 @@ footer{border-top:2px solid var(--line);padding:24px max(5vw,16px);color:var(--s
     <p>Shelters, rescue feeds and the small foster rescues that only post on Facebook, merged so each animal appears once and stays up to date.</p>
     <form class="search" id="searchForm" role="search">
       <input id="q" type="search" placeholder="Name, breed, rescue or town" aria-label="Search by name, breed, rescue or town">
+      <input id="zip" inputmode="numeric" maxlength="5" placeholder="ZIP code" aria-label="ZIP code" autocomplete="postal-code">
+      <select id="mi" aria-label="Distance"><option value="">Any distance</option><option value="10">Within 10 miles</option><option value="25">Within 25 miles</option><option value="50">Within 50 miles</option><option value="100">Within 100 miles</option></select>
       <select id="sp" aria-label="Species"><option value="">Dogs and cats</option><option value="dog">Dogs</option><option value="cat">Cats</option></select>
       <button class="btn" type="submit">Search</button>
     </form>
+    <div class="near"><button type="button" class="link" id="geo">Use my location</button><span id="where" aria-live="polite"></span></div>
   </div>
 </header>
 
@@ -134,7 +140,7 @@ footer{border-top:2px solid var(--line);padding:24px max(5vw,16px);color:var(--s
       </aside>
       <div>
         <div class="count"><h2 id="countH">Animals</h2>
-          <label class="note">Sort <select id="sort" style="font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px"><option value="fresh">Recently updated</option><option value="long">Waiting longest</option><option value="name">Name</option></select></label></div>
+          <label class="note">Sort <select id="sort" style="font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px"><option value="fresh">Recently updated</option><option value="near">Nearest</option><option value="long">Waiting longest</option><option value="name">Name</option></select></label></div>
         <div class="grid" id="grid"></div>
       </div>
     </div>
@@ -206,6 +212,12 @@ const SAMPLE=[
 ['Ginger','cat','Orange tabby','Senior','10 yrs','Female','Medium','Louisville','Falls City Animal Shelter',['sw','fb'],[1,0,1],6,92,['#d9792e','#f2bb84'],'Sweet senior lady who loves chin scratches.']
 ].map((r,i)=>({id:'a'+i,name:r[0],sp:r[1],breed:r[2],age:r[3],ageT:r[4],sex:r[5],size:r[6],city:r[7]+', KY',org:r[8]+' (sample)',src:r[9],good:GOOD.filter((g,j)=>r[10][j]),fresh:r[11],days:r[12],coat:r[13],desc:r[14]}));
 let A=SAMPLE,LIVE=null;
+// City centres for the sample animals and for listings posted in the rescue tool.
+const CITY={louisville:[38.189,-85.677],lexington:[38.017,-84.485],'bowling green':[37.017,-86.452],frankfort:[38.228,-84.87],covington:[39.071,-84.521],elizabethtown:[37.685,-85.878],owensboro:[37.751,-87.155],paducah:[37.063,-88.663],shelbyville:[38.216,-85.224]};
+const cityLL=c=>CITY[String(c).split(',')[0].trim().toLowerCase()]||null;
+for(const a of SAMPLE){const ll=cityLL(a.city);if(ll){a.lat=ll[0];a.lon=ll[1]}}
+let ORIGIN=null,ZIPS=null;
+const miles=(a,b)=>{const r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 7917.5*Math.asin(Math.sqrt(h))};
 const BG=['#ffe2d4','#dff1ef','#fbe9c6','#e7e1f5','#ffd9e1','#e1ecd6'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let favs=[];try{favs=JSON.parse(localStorage.getItem('sta-favs')||'[]')}catch(e){}
@@ -222,16 +234,17 @@ const $=id=>document.getElementById(id);
 function chips(){for(const el of document.querySelectorAll('aside .chips[data-f]')){const f=el.dataset.f,list=f==='age'?AGE:f==='size'?SIZE:f==='good'?GOOD:Object.keys(SRC);
  el.innerHTML=list.map(v=>`<label><input type="checkbox" value="${v}">${f==='src'?SRC[v]:v}</label>`).join('');
  el.addEventListener('change',e=>{const s=st[f];e.target.checked?s.add(e.target.value):s.delete(e.target.value);render()})}}
-function filtered(){const q=$('q').value.trim().toLowerCase(),sp=$('sp').value;
- let r=A.filter(a=>(!sp||a.sp===sp)&&(!q||[a.name,a.breed,a.org,a.city].join(' ').toLowerCase().includes(q))
+function filtered(){const q=$('q').value.trim().toLowerCase(),sp=$('sp').value,rad=+$('mi').value||0;
+ for(const a of A)a.mi=ORIGIN&&a.lat!=null&&a.lon!=null?miles(ORIGIN,a):null;
+ let r=A.filter(a=>(!sp||a.sp===sp)&&(!rad||!ORIGIN||(a.mi!=null&&a.mi<=rad))&&(!q||[a.name,a.breed,a.org,a.city].join(' ').toLowerCase().includes(q))
   &&(!st.age.size||st.age.has(a.age))&&(!st.size.size||st.size.has(a.size))&&[...st.good].every(g=>a.good.includes(g))
   &&(!st.src.size||a.src.some(s=>st.src.has(s)))&&(!$('favOnly').checked||favs.includes(a.id)));
- const s=$('sort').value;r.sort(s==='name'?(x,y)=>x.name.localeCompare(y.name):s==='long'?(x,y)=>(y.days??-1)-(x.days??-1):(x,y)=>x.fresh-y.fresh);return r}
+ const s=$('sort').value;r.sort(s==='near'?(x,y)=>(x.mi??1e9)-(y.mi??1e9):s==='name'?(x,y)=>x.name.localeCompare(y.name):s==='long'?(x,y)=>(y.days??-1)-(x.days??-1):(x,y)=>x.fresh-y.fresh);return r}
 function stats(){const orgs=new Set(A.map(a=>a.org)),dup=A.reduce((n,a)=>n+a.src.length,0);
  if(LIVE){const d=new Date(LIVE.updated);$('stats').innerHTML=`<span><b>${A.length}</b> animals waiting within ${esc(LIVE.miles)} miles of Louisville</span><span><b>${orgs.size}</b> rescues and shelters</span><span>From ${esc(LIVE.source)}, updated ${isNaN(d)?'recently':d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>`;return}
  $('stats').innerHTML=`<span><b>${A.length}</b> animals</span><span><b>${orgs.size}</b> rescues and shelters</span><span><b>${dup}</b> listings from 4 kinds of sources, merged into <b>${A.length}</b></span>`}
 function render(){const r=filtered();$('countH').textContent=`${r.length} ${r.length===1?'animal':'animals'} waiting`;
- $('grid').innerHTML=r.length?r.map(a=>{const i=A.indexOf(a);return `<article class="card" tabindex="0" data-id="${a.id}" aria-label="${esc(a.name)}, ${esc(a.breed)}"><div class="pic">${face(a,i)}<button class="fav" type="button" data-fav="${a.id}" aria-pressed="${favs.includes(a.id)}" aria-label="Save ${esc(a.name)}">${favs.includes(a.id)?'♥':'♡'}</button><span class="fresh">${ago(a.fresh)}</span></div><div class="kc"><h3>${esc(a.name)}</h3><div class="facts">${esc(a.breed)}<br>${esc(a.ageT)} · ${esc(a.sex)} · ${esc(a.size)}<br>${esc(a.city)}</div><div class="tags">${a.src.length>1?`<span class="tag m">Merged from ${a.src.length} sources</span>`:''}${a.good.map(g=>`<span class="tag">Good with ${g.toLowerCase()}</span>`).join('')}</div></div></article>`}).join(''):'<div class="empty">No animals match these filters. Try clearing a few.</div>'}
+ $('grid').innerHTML=r.length?r.map(a=>{const i=A.indexOf(a);return `<article class="card" tabindex="0" data-id="${a.id}" aria-label="${esc(a.name)}, ${esc(a.breed)}"><div class="pic">${face(a,i)}<button class="fav" type="button" data-fav="${a.id}" aria-pressed="${favs.includes(a.id)}" aria-label="Save ${esc(a.name)}">${favs.includes(a.id)?'♥':'♡'}</button><span class="fresh">${ago(a.fresh)}</span></div><div class="kc"><h3>${esc(a.name)}</h3><div class="facts">${esc(a.breed)}<br>${esc(a.ageT)} · ${esc(a.sex)} · ${esc(a.size)}<br>${esc(a.city)}${a.mi!=null?` · ${a.mi<1?'under 1':Math.round(a.mi)} mi`:''}</div><div class="tags">${a.src.length>1?`<span class="tag m">Merged from ${a.src.length} sources</span>`:''}${a.good.map(g=>`<span class="tag">Good with ${g.toLowerCase()}</span>`).join('')}</div></div></article>`}).join(''):'<div class="empty">No animals match these filters. Try clearing a few.</div>'}
 function open(id){const a=A.find(x=>x.id===id);if(!a)return;const i=A.indexOf(a);
  $('sheet').innerHTML=`<div class="pic">${face(a,i)}<button class="close" type="button" id="x" aria-label="Close">×</button></div><div class="body"><h2 id="mName">${esc(a.name)}</h2><p class="desc">${esc(a.desc||'')}</p><div class="traits"><div><span>Breed</span><b>${esc(a.breed)}</b></div><div><span>Age</span><b>${esc(a.ageT)}</b></div><div><span>Sex</span><b>${esc(a.sex)}</b></div><div><span>Size</span><b>${esc(a.size)}</b></div><div><span>Good with</span><b>${a.good.length?a.good.join(', '):'Ask the rescue'}</b></div><div><span>Waiting</span><b>${a.days==null?'Ask the rescue':a.days+' days'}</b></div></div><div class="src">${a.orgUrl&&/^https?:/.test(a.orgUrl)?`<a href="${esc(a.orgUrl)}" target="_blank" rel="noopener"><b>${esc(a.org)}</b></a>`:`<b>${esc(a.org)}</b>`}, ${esc(a.city)}<br>Found on ${a.src.length} source${a.src.length>1?'s, merged into this one listing':''}:<ul>${a.src.map(s=>`<li>${SRC[s]}</li>`).join('')}</ul></div>${a.url&&/^https?:/.test(a.url)?`<a class="btn alt" href="${esc(a.url)}" target="_blank" rel="noopener">See ${esc(a.name)}${/s$/i.test(a.name)?"'":"'s"} full listing</a>`:`<button class="btn alt" type="button" id="ask">Ask about ${esc(a.name)}</button>`}<div id="askMsg" aria-live="polite"></div></div>`;
  $('modal').classList.add('on');$('x').focus();$('x').onclick=close;if($('ask'))$('ask').onclick=()=>{$('askMsg').innerHTML=`<div class="ok">Demo: your inquiry would go straight to ${esc(a.org)}.</div>`}}
@@ -240,9 +253,19 @@ $('modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 $('grid').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();const id=f.dataset.fav;favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];saveFavs();render();return}const c=e.target.closest('.card');if(c)open(c.dataset.id)});
 $('grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('card'))open(e.target.dataset.id)});
-$('searchForm').addEventListener('submit',e=>{e.preventDefault();location.hash='adopt';render()});
-for(const id of ['q','sp','sort','favOnly'])$(id).addEventListener('input',render);
-$('clear').onclick=()=>{for(const k in st)st[k].clear();for(const c of document.querySelectorAll('aside input'))c.checked=false;$('q').value='';$('sp').value='';render()};
+// Location: a typed ZIP code (looked up in data/zips.json) or the browser's location.
+function setOrigin(o,label){ORIGIN=o;$('where').textContent=o?`Showing distances from ${label}.`:label||'';if(o&&$('sort').value==='fresh')$('sort').value='near';render()}
+async function zipLookup(){const z=$('zip').value.trim();if(!z){if(ORIGIN&&!$('zip').dataset.geo)setOrigin(null,'');return}
+ if(!/^\d{5}$/.test(z)){setOrigin(null,'Enter a 5-digit ZIP code.');return}
+ try{if(!ZIPS){const r=await fetch('data/zips.json');ZIPS=r.ok?await r.json():{}}}catch(e){ZIPS={}}
+ const ll=ZIPS[z];$('zip').dataset.geo='';ll?setOrigin({lat:ll[0],lon:ll[1]},'ZIP '+z):setOrigin(null,`ZIP ${z} is outside the pilot area around Louisville, so distances are off.`)}
+$('zip').addEventListener('change',zipLookup);
+$('zip').addEventListener('input',()=>{if(/^\d{5}$/.test($('zip').value.trim()))zipLookup()});
+$('geo').onclick=()=>{if(!navigator.geolocation){$('where').textContent='Your browser can’t share location. Type a ZIP code instead.';return}
+ $('where').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{$('zip').value='';$('zip').dataset.geo='1';setOrigin({lat:p.coords.latitude,lon:p.coords.longitude},'your location')},()=>{$('where').textContent='Location wasn’t shared. Type a ZIP code instead.'},{timeout:10000,maximumAge:600000})};
+$('searchForm').addEventListener('submit',async e=>{e.preventDefault();location.hash='adopt';await zipLookup();render()});
+for(const id of ['q','sp','sort','favOnly','mi'])$(id).addEventListener('input',render);
+$('clear').onclick=()=>{for(const k in st)st[k].clear();for(const c of document.querySelectorAll('aside input'))c.checked=false;$('q').value='';$('sp').value='';$('mi').value='';render()};
 // Rescue posting tool
 const BREEDS=['golden retriever','labrador','beagle','pit bull','boxer','corgi','husky','border collie','australian shepherd','chihuahua','coonhound','german shepherd','siamese','tabby','calico','tuxedo','maine coon','domestic shorthair','domestic longhair'];
 const CATB=['siamese','tabby','calico','tuxedo','maine coon','domestic shorthair','domestic longhair'];
@@ -263,6 +286,7 @@ $('sample2').onclick=()=>{$('post').value='Say hi to Clementine! This 8 month ol
 $('lf').addEventListener('submit',e=>{e.preventDefault();const name=$('f_name').value.trim();if(!name){$('pubMsg').innerHTML='<p class="note">Add a name first.</p>';return}
  const sp=$('f_sp').value,age=$('f_age').value.trim(),m=parseFloat(age)||1,unit=/y/.test(age)?12:/w/.test(age)?0.25:1,mos=m*unit;
  const a={id:'n'+Date.now(),name,sp,breed:$('f_breed').value.trim()||'Mixed breed',age:mos<6?'Baby':mos<24?'Young':mos<96?'Adult':'Senior',ageT:age||'Unknown',sex:$('f_sex').value,size:sp==='cat'?'Small':'Medium',city:($('f_city').value.trim()||'Kentucky')+($('f_city').value.trim()?', KY':''),org:$('f_org').value.trim(),src:['post','fb'],good:GOOD.filter(g=>$('f_good').value.toLowerCase().includes(g.toLowerCase())),fresh:0,days:0,coat:sp==='cat'?['#e9e4dc','#d08a3e']:['#c98b4a','#ffffff'],desc:$('post').value.slice(0,160)};
+ const ll=cityLL(a.city);if(ll){a.lat=ll[0];a.lon=ll[1]}
  A.unshift(a);stats();render();$('pubMsg').innerHTML=`<div class="ok">${esc(name)} is live on Save Them All. Demo: the real version would also post to your connected Facebook Page.</div><p><a href="#adopt">See ${esc(name)} in Adopt</a></p>`});
 // Views
 function route(){const v=['adopt','rescues','how'].includes(location.hash.slice(1))?location.hash.slice(1):'adopt';

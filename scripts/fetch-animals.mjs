@@ -20,6 +20,7 @@ const decode = s => String(s ?? '')
   .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
   .replace(/<\/?(br|p|div|li)[^>]*>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+const num = v => { const n = parseFloat(v); return Number.isFinite(n) && n !== 0 ? Math.round(n * 1000) / 1000 : null; };
 const yes = v => v === true || /^(yes|true|1)$/i.test(String(v ?? ''));
 const hoursSince = d => { const t = Date.parse(d); return Number.isFinite(t) ? Math.max(0, (Date.now() - t) / 36e5) : null; };
 
@@ -66,6 +67,8 @@ function normalize(json, sp) {
       city: decode(org.citystate || [org.city, org.state].filter(Boolean).join(', ')) || 'Kentucky area',
       org: decode(org.name) || 'Rescue organization',
       orgUrl: org.url || null,
+      lat: num(at.locationLat ?? org.lat ?? org.latitude),
+      lon: num(at.locationLon ?? org.lon ?? org.lng ?? org.longitude),
       url: at.url || null,
       photo: pic?.large?.url || pic?.original?.url || at.pictureThumbnailUrl || null,
       good,
