@@ -53,7 +53,10 @@ aside legend{font-weight:800;font-family:Nunito,sans-serif;margin-bottom:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
 .card{background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s}
 .card:hover{transform:translateY(-3px)}
-.pic{position:relative;aspect-ratio:4/3}.pic svg{width:100%;height:100%;display:block}
+.pic{position:relative;aspect-ratio:4/3;background:var(--tint)}.pic svg,.pic img{width:100%;height:100%;display:block;object-fit:cover}
+.sheet .pic img{position:absolute;inset:0}
+.desc{margin:0;white-space:pre-line}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .fav{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);cursor:pointer;font-size:22px;line-height:1;color:var(--heart)}
 .fresh{position:absolute;left:10px;bottom:10px;background:rgba(43,29,46,.82);color:#fff;font-size:13px;border-radius:999px;padding:3px 10px}
 .kc{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
@@ -71,7 +74,9 @@ aside legend{font-weight:800;font-family:Nunito,sans-serif;margin-bottom:6px}
 .sheet h2{font-size:34px;font-weight:900}
 .close{position:absolute;top:12px;left:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:24px;cursor:pointer;color:#2b1d2e}
 .traits{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:15px}
-.traits div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+.traits div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:4px 0}
+.traits b{text-align:right}
+.src a{color:var(--teal)}
 .src{background:var(--tint);border-radius:14px;padding:12px 14px;font-size:15px}
 .src ul{margin:6px 0 0;padding-left:18px}
 .view{display:none}.view.on{display:block}
@@ -94,7 +99,7 @@ footer{border-top:2px solid var(--line);padding:24px max(5vw,16px);color:var(--s
 </style>
 </head>
 <body>
-<div class="demo">Demo with sample animals and fictional rescues. These are not real listings.</div>
+<div class="demo" id="banner">Demo with sample animals and fictional rescues. These are not real listings.</div>
 <header>
   <div class="top">
     <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#fff"/><g fill="#f2673a"><ellipse cx="20" cy="25" rx="7.5" ry="6.5"/><circle cx="11.5" cy="16.5" r="3.4"/><circle cx="17" cy="11.5" r="3.4"/><circle cx="23" cy="11.5" r="3.4"/><circle cx="28.5" cy="16.5" r="3.4"/></g></svg>Save Them All</div>
@@ -180,7 +185,7 @@ footer{border-top:2px solid var(--line);padding:24px max(5vw,16px);color:var(--s
 {
 const AGE=['Baby','Young','Adult','Senior'],SIZE=['Small','Medium','Large'],GOOD=['Kids','Dogs','Cats'];
 const SRC={feed:'Rescue data feed',sw:'Shelter software',fb:'Facebook Page',post:'Posted on Save Them All'};
-const A=[
+const SAMPLE=[
 ['Maple','dog','Golden retriever mix','Young','2 yrs','Female','Large','Louisville','Falls City Animal Shelter',['sw','feed'],[1,1,0],3,40,['#d9a05b','#f3d9b1'],'A happy, wiggly girl who carries a toy everywhere.'],
 ['Pickles','cat','Domestic shorthair','Baby','10 wks','Male','Small','Lexington','Ohio River Cat Collective',['post','fb'],[1,0,1],1,9,['#7d7d7d','#ffffff'],'Tiny, fearless and fond of shoelaces.'],
 ['Duke','dog','Coonhound','Adult','5 yrs','Male','Large','Bowling Green','Cumberland Foster Network',['feed','fb'],[1,1,0],26,120,['#6b3d22','#2b1a12'],'Talkative and sweet; loves long sniffy walks.'],
@@ -200,11 +205,14 @@ const A=[
 ['Tank','dog','Boxer mix','Adult','7 yrs','Male','Large','Owensboro','Cumberland Foster Network',['feed'],[1,0,0],48,210,['#a4673a','#ffffff'],'Goofy, loyal and ready for a second chance.'],
 ['Ginger','cat','Orange tabby','Senior','10 yrs','Female','Medium','Louisville','Falls City Animal Shelter',['sw','fb'],[1,0,1],6,92,['#d9792e','#f2bb84'],'Sweet senior lady who loves chin scratches.']
 ].map((r,i)=>({id:'a'+i,name:r[0],sp:r[1],breed:r[2],age:r[3],ageT:r[4],sex:r[5],size:r[6],city:r[7]+', KY',org:r[8]+' (sample)',src:r[9],good:GOOD.filter((g,j)=>r[10][j]),fresh:r[11],days:r[12],coat:r[13],desc:r[14]}));
+let A=SAMPLE,LIVE=null;
 const BG=['#ffe2d4','#dff1ef','#fbe9c6','#e7e1f5','#ffd9e1','#e1ecd6'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let favs=[];try{favs=JSON.parse(localStorage.getItem('sta-favs')||'[]')}catch(e){}
 const saveFavs=()=>{try{localStorage.setItem('sta-favs',JSON.stringify(favs))}catch(e){}};
-function face(a,i){const [c,p]=a.coat,bg=BG[i%BG.length];
+function face(a,i){return a.photo?`<img src="${esc(a.photo)}" alt="Photo of ${esc(a.name)}" loading="lazy" data-fb="${esc(a.id)}">`:draw(a,i)}
+const COATS={dog:[['#c98b4a','#ffffff'],['#2e2a27','#4a4440'],['#d9a05b','#f3d9b1'],['#9c9faa','#2c2c34']],cat:[['#8f949b','#d6d9dd'],['#e08a3c','#f6c58e'],['#1f1f22','#ffffff'],['#e9e4dc','#d08a3e']]};
+function draw(a,i){if(!a.coat)a.coat=COATS[a.sp].at(i%4);const [c,p]=a.coat,bg=BG[i%BG.length];
  if(a.sp==='dog')return `<svg viewBox="0 0 200 150" role="img" aria-label="Drawing of ${esc(a.name)}"><rect width="200" height="150" fill="${bg}"/><ellipse cx="100" cy="146" rx="62" ry="12" fill="rgba(0,0,0,.08)"/><ellipse cx="62" cy="72" rx="17" ry="34" transform="rotate(18 62 72)" fill="${p===c?'#3a2a22':shade(c)}"/><ellipse cx="138" cy="72" rx="17" ry="34" transform="rotate(-18 138 72)" fill="${shade(c)}"/><circle cx="100" cy="78" r="44" fill="${c}"/><ellipse cx="100" cy="98" rx="26" ry="20" fill="${p}"/><circle cx="84" cy="70" r="5" fill="#2b1d2e"/><circle cx="116" cy="70" r="5" fill="#2b1d2e"/><circle cx="85.5" cy="68.5" r="1.6" fill="#fff"/><circle cx="117.5" cy="68.5" r="1.6" fill="#fff"/><ellipse cx="100" cy="89" rx="8" ry="6" fill="#2b1d2e"/><path d="M100 95v6M92 104q8 6 16 0" stroke="#2b1d2e" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
  return `<svg viewBox="0 0 200 150" role="img" aria-label="Drawing of ${esc(a.name)}"><rect width="200" height="150" fill="${bg}"/><ellipse cx="100" cy="146" rx="58" ry="11" fill="rgba(0,0,0,.08)"/><path d="M62 62 L66 18 L94 44Z" fill="${c}"/><path d="M138 62 L134 18 L106 44Z" fill="${c}"/><path d="M68 52 L70 30 L86 45Z" fill="#f4a9b8"/><path d="M132 52 L130 30 L114 45Z" fill="#f4a9b8"/><circle cx="100" cy="82" r="44" fill="${c}"/><ellipse cx="100" cy="100" rx="22" ry="16" fill="${p}"/><ellipse cx="83" cy="76" rx="6" ry="7.5" fill="#6aa84f"/><ellipse cx="117" cy="76" rx="6" ry="7.5" fill="#6aa84f"/><ellipse cx="83" cy="76" rx="2" ry="6" fill="#1d1d1d"/><ellipse cx="117" cy="76" rx="2" ry="6" fill="#1d1d1d"/><path d="M95 92h10l-5 6z" fill="#e07a8e"/><path d="M100 98q-5 7-10 3M100 98q5 7 10 3" stroke="#2b1d2e" stroke-width="2" fill="none" stroke-linecap="round"/><g stroke="#2b1d2e" stroke-width="1.4" opacity=".55"><path d="M76 96h-26M76 101l-24 5M124 96h26M124 101l24 5"/></g></svg>`;}
 function shade(h){const n=parseInt(h.slice(1),16),f=x=>Math.max(0,Math.round(x*.78));return '#'+[f(n>>16),f(n>>8&255),f(n&255)].map(v=>v.toString(16).padStart(2,'0')).join('')}
@@ -218,14 +226,15 @@ function filtered(){const q=$('q').value.trim().toLowerCase(),sp=$('sp').value;
  let r=A.filter(a=>(!sp||a.sp===sp)&&(!q||[a.name,a.breed,a.org,a.city].join(' ').toLowerCase().includes(q))
   &&(!st.age.size||st.age.has(a.age))&&(!st.size.size||st.size.has(a.size))&&[...st.good].every(g=>a.good.includes(g))
   &&(!st.src.size||a.src.some(s=>st.src.has(s)))&&(!$('favOnly').checked||favs.includes(a.id)));
- const s=$('sort').value;r.sort(s==='name'?(x,y)=>x.name.localeCompare(y.name):s==='long'?(x,y)=>y.days-x.days:(x,y)=>x.fresh-y.fresh);return r}
+ const s=$('sort').value;r.sort(s==='name'?(x,y)=>x.name.localeCompare(y.name):s==='long'?(x,y)=>(y.days??-1)-(x.days??-1):(x,y)=>x.fresh-y.fresh);return r}
 function stats(){const orgs=new Set(A.map(a=>a.org)),dup=A.reduce((n,a)=>n+a.src.length,0);
+ if(LIVE){const d=new Date(LIVE.updated);$('stats').innerHTML=`<span><b>${A.length}</b> animals waiting within ${esc(LIVE.miles)} miles of Louisville</span><span><b>${orgs.size}</b> rescues and shelters</span><span>From ${esc(LIVE.source)}, updated ${isNaN(d)?'recently':d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>`;return}
  $('stats').innerHTML=`<span><b>${A.length}</b> animals</span><span><b>${orgs.size}</b> rescues and shelters</span><span><b>${dup}</b> listings from 4 kinds of sources, merged into <b>${A.length}</b></span>`}
 function render(){const r=filtered();$('countH').textContent=`${r.length} ${r.length===1?'animal':'animals'} waiting`;
  $('grid').innerHTML=r.length?r.map(a=>{const i=A.indexOf(a);return `<article class="card" tabindex="0" data-id="${a.id}" aria-label="${esc(a.name)}, ${esc(a.breed)}"><div class="pic">${face(a,i)}<button class="fav" type="button" data-fav="${a.id}" aria-pressed="${favs.includes(a.id)}" aria-label="Save ${esc(a.name)}">${favs.includes(a.id)?'♥':'♡'}</button><span class="fresh">${ago(a.fresh)}</span></div><div class="kc"><h3>${esc(a.name)}</h3><div class="facts">${esc(a.breed)}<br>${esc(a.ageT)} · ${esc(a.sex)} · ${esc(a.size)}<br>${esc(a.city)}</div><div class="tags">${a.src.length>1?`<span class="tag m">Merged from ${a.src.length} sources</span>`:''}${a.good.map(g=>`<span class="tag">Good with ${g.toLowerCase()}</span>`).join('')}</div></div></article>`}).join(''):'<div class="empty">No animals match these filters. Try clearing a few.</div>'}
 function open(id){const a=A.find(x=>x.id===id);if(!a)return;const i=A.indexOf(a);
- $('sheet').innerHTML=`<div class="pic">${face(a,i)}<button class="close" type="button" id="x" aria-label="Close">×</button></div><div class="body"><h2 id="mName">${esc(a.name)}</h2><p style="margin:0">${esc(a.desc)}</p><div class="traits"><div><span>Breed</span><b>${esc(a.breed)}</b></div><div><span>Age</span><b>${esc(a.ageT)}</b></div><div><span>Sex</span><b>${esc(a.sex)}</b></div><div><span>Size</span><b>${esc(a.size)}</b></div><div><span>Good with</span><b>${a.good.length?a.good.join(', '):'Ask the rescue'}</b></div><div><span>Waiting</span><b>${a.days} days</b></div></div><div class="src"><b>${esc(a.org)}</b>, ${esc(a.city)}<br>Found on ${a.src.length} source${a.src.length>1?'s, merged into this one listing':''}:<ul>${a.src.map(s=>`<li>${SRC[s]}</li>`).join('')}</ul></div><button class="btn alt" type="button" id="ask">Ask about ${esc(a.name)}</button><div id="askMsg" aria-live="polite"></div></div>`;
- $('modal').classList.add('on');$('x').focus();$('x').onclick=close;$('ask').onclick=()=>{$('askMsg').innerHTML=`<div class="ok">Demo: your inquiry would go straight to ${esc(a.org)}.</div>`}}
+ $('sheet').innerHTML=`<div class="pic">${face(a,i)}<button class="close" type="button" id="x" aria-label="Close">×</button></div><div class="body"><h2 id="mName">${esc(a.name)}</h2><p class="desc">${esc(a.desc||'')}</p><div class="traits"><div><span>Breed</span><b>${esc(a.breed)}</b></div><div><span>Age</span><b>${esc(a.ageT)}</b></div><div><span>Sex</span><b>${esc(a.sex)}</b></div><div><span>Size</span><b>${esc(a.size)}</b></div><div><span>Good with</span><b>${a.good.length?a.good.join(', '):'Ask the rescue'}</b></div><div><span>Waiting</span><b>${a.days==null?'Ask the rescue':a.days+' days'}</b></div></div><div class="src">${a.orgUrl&&/^https?:/.test(a.orgUrl)?`<a href="${esc(a.orgUrl)}" target="_blank" rel="noopener"><b>${esc(a.org)}</b></a>`:`<b>${esc(a.org)}</b>`}, ${esc(a.city)}<br>Found on ${a.src.length} source${a.src.length>1?'s, merged into this one listing':''}:<ul>${a.src.map(s=>`<li>${SRC[s]}</li>`).join('')}</ul></div>${a.url&&/^https?:/.test(a.url)?`<a class="btn alt" href="${esc(a.url)}" target="_blank" rel="noopener">See ${esc(a.name)}${/s$/i.test(a.name)?"'":"'s"} full listing</a>`:`<button class="btn alt" type="button" id="ask">Ask about ${esc(a.name)}</button>`}<div id="askMsg" aria-live="polite"></div></div>`;
+ $('modal').classList.add('on');$('x').focus();$('x').onclick=close;if($('ask'))$('ask').onclick=()=>{$('askMsg').innerHTML=`<div class="ok">Demo: your inquiry would go straight to ${esc(a.org)}.</div>`}}
 function close(){$('modal').classList.remove('on')}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
@@ -261,7 +270,13 @@ function route(){const v=['adopt','rescues','how'].includes(location.hash.slice(
  for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.dataset.v===v),a.dataset.v===v&&a.setAttribute('aria-current','page');
  $('heroAdopt').style.display=v==='adopt'?'':'none'}
 addEventListener('hashchange',route);
-chips();stats();render();fill(parse($('post').value));route();
+// A photo that fails to load is replaced by a drawn portrait.
+document.addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG'||!im.dataset.fb)return;const a=A.find(x=>x.id===im.dataset.fb);if(a){a.photo=null;im.outerHTML=draw(a,A.indexOf(a))}},true);
+// Real animals, refreshed nightly by the GitHub Action; the sample animals stay until the first refresh.
+async function loadLive(){try{const r=await fetch('data/animals.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();if(!Array.isArray(j.animals)||!j.animals.length)return;
+ LIVE=j;A=[...A.filter(a=>a.id.startsWith('n')),...j.animals.map(a=>({...a,src:Array.isArray(a.src)?a.src:['feed'],good:Array.isArray(a.good)?a.good:[]}))];
+ $('banner').textContent=`Real adoptable dogs and cats near Louisville from ${j.source}, refreshed nightly. Contact each rescue directly to adopt.`;stats();render()}catch(e){}}
+chips();stats();render();fill(parse($('post').value));route();loadLive();
 }
 </script>
 </body>

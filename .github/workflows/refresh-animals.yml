@@ -1,0 +1,43 @@
+name: Refresh adoptable animals
+
+on:
+  schedule:
+    - cron: '17 6 * * *'   # every night at 1:17 AM Eastern (6:17 UTC)
+  workflow_dispatch:        # lets you run it any time from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-animals
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch animals from RescueGroups.org
+        env:
+          RESCUEGROUPS_API_KEY: ${{ secrets.RESCUEGROUPS_API_KEY }}
+          SEARCH_POSTAL: '40202'   # Louisville
+          SEARCH_MILES: '100'
+          MAX_PER_SPECIES: '250'
+        run: node scripts/fetch-animals.mjs
+
+      - name: Commit the new data if it changed
+        run: |
+          if [ -n "$(git status --porcelain data)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data
+            git commit -m "Refresh adoptable animals"
+            git push
+          else
+            echo "No changes to commit."
+          fi

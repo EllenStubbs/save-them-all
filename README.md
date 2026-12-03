@@ -10,6 +10,18 @@ All animals and rescues in this demo are fictional sample data.
 - **For rescues:** paste a Facebook post, and the listing builder fills in the details to check and publish.
 - **How it works:** gather, match, refresh, connect.
 
+## Real animals, refreshed nightly
+
+A GitHub Action (`.github/workflows/refresh-animals.yml`) runs every night, pulls adoptable dogs and cats within 100 miles of Louisville from the [RescueGroups.org](https://rescuegroups.org) API, and saves them to `data/animals.json`. The site shows those real animals; until the first refresh it shows the sample animals.
+
+To turn it on:
+
+1. Get a free API key from RescueGroups.org.
+2. In this repo, go to **Settings → Secrets and variables → Actions → New repository secret**. Name it `RESCUEGROUPS_API_KEY` and paste the key.
+3. Go to **Actions → Refresh adoptable animals → Run workflow** to load animals right away.
+
+The key stays in GitHub's secret storage and never appears in the site. Change the area by editing `SEARCH_POSTAL` and `SEARCH_MILES` in the workflow file.
+
 ## Run it
 
 It's a single static page. Open `index.html` in a browser, or publish with GitHub Pages:
