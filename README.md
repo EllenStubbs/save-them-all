@@ -12,7 +12,7 @@ All animals and rescues in this demo are fictional sample data.
 
 ## Real animals, refreshed nightly
 
-A GitHub Action (`.github/workflows/refresh-animals.yml`) runs every night, pulls adoptable dogs and cats within 100 miles of Louisville from the [RescueGroups.org](https://rescuegroups.org) API, and saves them to `data/animals.json`. The site shows those real animals; until the first refresh it shows the sample animals.
+A GitHub Action (`.github/workflows/refresh-animals.yml`) runs every night, pulls adoptable dogs and cats within 250 miles of Louisville from the [RescueGroups.org](https://rescuegroups.org) API, and saves them to `data/animals.json`. The site shows those real animals; until the first refresh it shows the sample animals.
 
 To turn it on:
 

@@ -118,7 +118,7 @@ footer{border-top:2px solid var(--line);padding:24px max(5vw,16px);color:var(--s
     <form class="search" id="searchForm" role="search">
       <input id="q" type="search" placeholder="Name, breed, rescue or town" aria-label="Search by name, breed, rescue or town">
       <input id="zip" inputmode="numeric" maxlength="5" placeholder="ZIP code" aria-label="ZIP code" autocomplete="postal-code">
-      <select id="mi" aria-label="Distance"><option value="">Any distance</option><option value="10">Within 10 miles</option><option value="25">Within 25 miles</option><option value="50">Within 50 miles</option><option value="100">Within 100 miles</option></select>
+      <select id="mi" aria-label="Distance"><option value="10">Within 10 miles</option><option value="25">Within 25 miles</option><option value="50">Within 50 miles</option><option value="100">Within 100 miles</option><option value="250">Within 250 miles</option><option value="" selected>Nationwide</option></select>
       <select id="sp" aria-label="Species"><option value="">Dogs and cats</option><option value="dog">Dogs</option><option value="cat">Cats</option></select>
       <button class="btn" type="submit">Search</button>
     </form>
@@ -133,6 +133,7 @@ footer{border-top:2px solid var(--line);padding:24px max(5vw,16px);color:var(--s
       <aside aria-label="Filters">
         <fieldset><legend>Age</legend><div class="chips" data-f="age"></div></fieldset>
         <fieldset><legend>Size</legend><div class="chips" data-f="size"></div></fieldset>
+        <fieldset><legend>Sex</legend><div class="chips" data-f="sex"></div></fieldset>
         <fieldset><legend>Good with</legend><div class="chips" data-f="good"></div></fieldset>
         <fieldset><legend>Source</legend><div class="chips" data-f="src"></div></fieldset>
         <fieldset><legend>Saved</legend><div class="chips"><label><input type="checkbox" id="favOnly"> Favorites only</label></div></fieldset>
@@ -153,7 +154,7 @@ footer{border-top:2px solid var(--line);padding:24px max(5vw,16px);color:var(--s
   <div class="tool">
     <div>
       <label for="post" style="font-weight:800;display:block;margin-bottom:6px">Your Facebook post</label>
-      <textarea id="post">Meet Biscuit! 🐶 This sweet 2 year old boy is a beagle mix who LOVES belly rubs. He's great with kids and other dogs, but not sure about cats. Fully vetted, neutered and microchipped. Biscuit is in foster in Frankfort, KY. Message us to meet him! #adoptdontshop</textarea>
+      <textarea id="post">Meet Biscuit! 🐶 This sweet 2 year old boy is a 25 lb beagle mix who LOVES belly rubs. He's great with kids and other dogs, but not sure about cats. Fully vetted, neutered and microchipped. Biscuit is in foster in Frankfort, KY. Message us to meet him! #adoptdontshop</textarea>
       <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="btn alt" type="button" id="build">Build listing</button><button class="btn ghost" type="button" id="sample2">Try a cat post</button></div>
       <p class="note">Demo: the builder here uses simple text rules. The real version would use AI and read the photos too.</p>
     </div>
@@ -165,6 +166,7 @@ footer{border-top:2px solid var(--line);padding:24px max(5vw,16px);color:var(--s
         <label>Age<input id="f_age"></label>
         <label>Sex<select id="f_sex"><option>Male</option><option>Female</option><option>Unknown</option></select></label>
         <label>Town<input id="f_city"></label>
+        <label>Weight (lbs)<input id="f_lbs" inputmode="decimal"></label>
         <label class="full">Good with<input id="f_good" placeholder="Kids, dogs, cats"></label>
         <label class="full">Rescue<input id="f_org" value="Bluegrass Second Chance Rescue (sample)"></label>
         <div class="full" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Publish listing</button></div>
@@ -189,7 +191,11 @@ footer{border-top:2px solid var(--line);padding:24px max(5vw,16px);color:var(--s
 
 <script>
 {
-const AGE=['Baby','Young','Adult','Senior'],SIZE=['Small','Medium','Large'],GOOD=['Kids','Dogs','Cats'];
+const AGE=['Baby','Young','Adult','Senior'],SIZE=['Small','Medium','Large','X-Large'],SEX=['Male','Female'],GOOD=['Kids','Dogs','Cats'];
+const LABEL={Baby:'Baby (under 1)',Young:'Young (1\u20133)',Adult:'Adult (3\u20139)',Senior:'Senior (10+)',Small:'Small (under 10 lbs)',Medium:'Medium (10\u201349 lbs)',Large:'Large (50\u201399 lbs)','X-Large':'XL (100+ lbs)'};
+const sizeName=s=>s==='X-Large'?'XL':s;
+const ageGroup=mos=>mos<12?'Baby':mos<36?'Young':mos<120?'Adult':'Senior';
+const sizeGroup=lbs=>lbs<10?'Small':lbs<50?'Medium':lbs<100?'Large':'X-Large';
 const SRC={feed:'Rescue data feed',sw:'Shelter software',fb:'Facebook Page',post:'Posted on Save Them All'};
 const SAMPLE=[
 ['Maple','dog','Golden retriever mix','Young','2 yrs','Female','Large','Louisville','Falls City Animal Shelter',['sw','feed'],[1,1,0],3,40,['#d9a05b','#f3d9b1'],'A happy, wiggly girl who carries a toy everywhere.'],
@@ -199,9 +205,9 @@ const SAMPLE=[
 ['Rosie','dog','Pit bull terrier mix','Adult','3 yrs','Female','Medium','Louisville','Falls City Animal Shelter',['sw','feed','fb'],[1,0,0],2,98,['#bfa58e','#ffffff'],'Velcro dog with a big smile; best as the only dog.'],
 ['Oliver','cat','Orange tabby','Young','1 yr','Male','Medium','Covington','Lakeside Animal Shelter',['sw'],[1,0,1],8,22,['#e08a3c','#f6c58e'],'Chatty, curious and a champion napper.'],
 ['Scout','dog','Border collie mix','Young','1 yr','Male','Medium','Elizabethtown','Cumberland Foster Network',['feed'],[1,1,1],11,33,['#2b2b2b','#ffffff'],'Smart and energetic; wants a family that hikes.'],
-['Hazel','dog','Beagle','Senior','9 yrs','Female','Small','Owensboro','Bluegrass Second Chance Rescue',['fb','post'],[1,1,1],4,140,['#c98b4a','#ffffff'],'Gentle senior who loves soft beds and snacks.'],
+['Hazel','dog','Beagle','Senior','10 yrs','Female','Small','Owensboro','Bluegrass Second Chance Rescue',['fb','post'],[1,1,1],4,140,['#c98b4a','#ffffff'],'Gentle senior who loves soft beds and snacks.'],
 ['Mochi','cat','Calico','Young','2 yrs','Female','Small','Louisville','Ohio River Cat Collective',['post'],[1,0,1],0.5,12,['#e9e4dc','#d08a3e'],'Playful and bright; adores wand toys.'],
-['Bear','dog','Labrador mix','Adult','6 yrs','Male','Large','Paducah','Lakeside Animal Shelter',['sw','feed'],[1,1,0],30,75,['#2e2a27','#4a4440'],'A big, mellow gentleman who walks nicely on leash.'],
+['Bear','dog','Great Dane mix','Adult','6 yrs','Male','X-Large','Paducah','Lakeside Animal Shelter',['sw','feed'],[1,1,0],30,75,['#2e2a27','#4a4440'],'A 120-pound gentle giant who walks nicely on leash.'],
 ['Penny','dog','Chihuahua mix','Adult','4 yrs','Female','Small','Lexington','Cumberland Foster Network',['feed','fb'],[0,1,1],7,50,['#d7b48a','#f5e6d0'],'Shy at first, then your shadow.'],
 ['Smokey','cat','Domestic longhair','Senior','11 yrs','Male','Medium','Shelbyville','Bluegrass Second Chance Rescue',['fb'],[1,1,1],15,165,['#8a8f98','#c9ced6'],'Easygoing senior with a magnificent fluffy coat.'],
 ['Ziggy','dog','Australian shepherd mix','Baby','4 mos','Male','Medium','Louisville','Falls City Animal Shelter',['sw'],[1,1,1],1,6,['#9c9faa','#2c2c34'],'Puppy energy, puppy kisses, puppy chaos.'],
@@ -229,40 +235,41 @@ function draw(a,i){if(!a.coat)a.coat=COATS[a.sp].at(i%4);const [c,p]=a.coat,bg=B
  return `<svg viewBox="0 0 200 150" role="img" aria-label="Drawing of ${esc(a.name)}"><rect width="200" height="150" fill="${bg}"/><ellipse cx="100" cy="146" rx="58" ry="11" fill="rgba(0,0,0,.08)"/><path d="M62 62 L66 18 L94 44Z" fill="${c}"/><path d="M138 62 L134 18 L106 44Z" fill="${c}"/><path d="M68 52 L70 30 L86 45Z" fill="#f4a9b8"/><path d="M132 52 L130 30 L114 45Z" fill="#f4a9b8"/><circle cx="100" cy="82" r="44" fill="${c}"/><ellipse cx="100" cy="100" rx="22" ry="16" fill="${p}"/><ellipse cx="83" cy="76" rx="6" ry="7.5" fill="#6aa84f"/><ellipse cx="117" cy="76" rx="6" ry="7.5" fill="#6aa84f"/><ellipse cx="83" cy="76" rx="2" ry="6" fill="#1d1d1d"/><ellipse cx="117" cy="76" rx="2" ry="6" fill="#1d1d1d"/><path d="M95 92h10l-5 6z" fill="#e07a8e"/><path d="M100 98q-5 7-10 3M100 98q5 7 10 3" stroke="#2b1d2e" stroke-width="2" fill="none" stroke-linecap="round"/><g stroke="#2b1d2e" stroke-width="1.4" opacity=".55"><path d="M76 96h-26M76 101l-24 5M124 96h26M124 101l24 5"/></g></svg>`;}
 function shade(h){const n=parseInt(h.slice(1),16),f=x=>Math.max(0,Math.round(x*.78));return '#'+[f(n>>16),f(n>>8&255),f(n&255)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 const ago=h=>h<1?'Updated just now':h<24?`Updated ${Math.round(h)} hr ago`:`Updated ${Math.round(h/24)} day${h>=48?'s':''} ago`;
-const st={age:new Set(),size:new Set(),good:new Set(),src:new Set()};
+const st={age:new Set(),size:new Set(),sex:new Set(),good:new Set(),src:new Set()};
 const $=id=>document.getElementById(id);
-function chips(){for(const el of document.querySelectorAll('aside .chips[data-f]')){const f=el.dataset.f,list=f==='age'?AGE:f==='size'?SIZE:f==='good'?GOOD:Object.keys(SRC);
- el.innerHTML=list.map(v=>`<label><input type="checkbox" value="${v}">${f==='src'?SRC[v]:v}</label>`).join('');
+function chips(){for(const el of document.querySelectorAll('aside .chips[data-f]')){const f=el.dataset.f,list=f==='age'?AGE:f==='size'?SIZE:f==='sex'?SEX:f==='good'?GOOD:Object.keys(SRC);
+ el.innerHTML=list.map(v=>`<label><input type="checkbox" value="${v}">${f==='src'?SRC[v]:LABEL[v]||v}</label>`).join('');
  el.addEventListener('change',e=>{const s=st[f];e.target.checked?s.add(e.target.value):s.delete(e.target.value);render()})}}
 function filtered(){const q=$('q').value.trim().toLowerCase(),sp=$('sp').value,rad=+$('mi').value||0;
  for(const a of A)a.mi=ORIGIN&&a.lat!=null&&a.lon!=null?miles(ORIGIN,a):null;
  let r=A.filter(a=>(!sp||a.sp===sp)&&(!rad||!ORIGIN||(a.mi!=null&&a.mi<=rad))&&(!q||[a.name,a.breed,a.org,a.city].join(' ').toLowerCase().includes(q))
-  &&(!st.age.size||st.age.has(a.age))&&(!st.size.size||st.size.has(a.size))&&[...st.good].every(g=>a.good.includes(g))
+  &&(!st.age.size||st.age.has(a.age))&&(!st.size.size||st.size.has(a.size))&&(!st.sex.size||st.sex.has(a.sex))&&[...st.good].every(g=>a.good.includes(g))
   &&(!st.src.size||a.src.some(s=>st.src.has(s)))&&(!$('favOnly').checked||favs.includes(a.id)));
  const s=$('sort').value;r.sort(s==='near'?(x,y)=>(x.mi??1e9)-(y.mi??1e9):s==='name'?(x,y)=>x.name.localeCompare(y.name):s==='long'?(x,y)=>(y.days??-1)-(x.days??-1):(x,y)=>x.fresh-y.fresh);return r}
 function stats(){const orgs=new Set(A.map(a=>a.org)),dup=A.reduce((n,a)=>n+a.src.length,0);
- if(LIVE){const d=new Date(LIVE.updated);$('stats').innerHTML=`<span><b>${A.length}</b> animals waiting within ${esc(LIVE.miles)} miles of Louisville</span><span><b>${orgs.size}</b> rescues and shelters</span><span>From ${esc(LIVE.source)}, updated ${isNaN(d)?'recently':d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>`;return}
+ if(LIVE){const d=new Date(LIVE.updated);$('stats').innerHTML=`<span><b>${A.length}</b> animals within ${esc(LIVE.miles)} miles of Louisville</span><span><b>${orgs.size}</b> rescues and shelters</span><span>From ${esc(LIVE.source)}, updated ${isNaN(d)?'recently':d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>`;return}
  $('stats').innerHTML=`<span><b>${A.length}</b> animals</span><span><b>${orgs.size}</b> rescues and shelters</span><span><b>${dup}</b> listings from 4 kinds of sources, merged into <b>${A.length}</b></span>`}
 function render(){const r=filtered();$('countH').textContent=`${r.length} ${r.length===1?'animal':'animals'} waiting`;
- $('grid').innerHTML=r.length?r.map(a=>{const i=A.indexOf(a);return `<article class="card" tabindex="0" data-id="${a.id}" aria-label="${esc(a.name)}, ${esc(a.breed)}"><div class="pic">${face(a,i)}<button class="fav" type="button" data-fav="${a.id}" aria-pressed="${favs.includes(a.id)}" aria-label="Save ${esc(a.name)}">${favs.includes(a.id)?'♥':'♡'}</button><span class="fresh">${ago(a.fresh)}</span></div><div class="kc"><h3>${esc(a.name)}</h3><div class="facts">${esc(a.breed)}<br>${esc(a.ageT)} · ${esc(a.sex)} · ${esc(a.size)}<br>${esc(a.city)}${a.mi!=null?` · ${a.mi<1?'under 1':Math.round(a.mi)} mi`:''}</div><div class="tags">${a.src.length>1?`<span class="tag m">Merged from ${a.src.length} sources</span>`:''}${a.good.map(g=>`<span class="tag">Good with ${g.toLowerCase()}</span>`).join('')}</div></div></article>`}).join(''):'<div class="empty">No animals match these filters. Try clearing a few.</div>'}
+ $('grid').innerHTML=r.length?r.map(a=>{const i=A.indexOf(a);return `<article class="card" tabindex="0" data-id="${a.id}" aria-label="${esc(a.name)}, ${esc(a.breed)}"><div class="pic">${face(a,i)}<button class="fav" type="button" data-fav="${a.id}" aria-pressed="${favs.includes(a.id)}" aria-label="Save ${esc(a.name)}">${favs.includes(a.id)?'♥':'♡'}</button><span class="fresh">${ago(a.fresh)}</span></div><div class="kc"><h3>${esc(a.name)}</h3><div class="facts">${esc(a.breed)}<br>${esc(a.ageT)} · ${esc(a.sex)} · ${esc(sizeName(a.size))}<br>${esc(a.city)}${a.mi!=null?` · ${a.mi<1?'under 1':Math.round(a.mi)} mi`:''}</div><div class="tags">${a.src.length>1?`<span class="tag m">Merged from ${a.src.length} sources</span>`:''}${a.good.map(g=>`<span class="tag">Good with ${g.toLowerCase()}</span>`).join('')}</div></div></article>`}).join(''):`<div class="empty">${ORIGIN&&$('mi').value?`No animals match within ${esc($('mi').value)} miles. <button class="btn ghost" type="button" id="wider">Search nationwide</button>`:'No animals match these filters. Try clearing a few.'}</div>`}
 function open(id){const a=A.find(x=>x.id===id);if(!a)return;const i=A.indexOf(a);
- $('sheet').innerHTML=`<div class="pic">${face(a,i)}<button class="close" type="button" id="x" aria-label="Close">×</button></div><div class="body"><h2 id="mName">${esc(a.name)}</h2><p class="desc">${esc(a.desc||'')}</p><div class="traits"><div><span>Breed</span><b>${esc(a.breed)}</b></div><div><span>Age</span><b>${esc(a.ageT)}</b></div><div><span>Sex</span><b>${esc(a.sex)}</b></div><div><span>Size</span><b>${esc(a.size)}</b></div><div><span>Good with</span><b>${a.good.length?a.good.join(', '):'Ask the rescue'}</b></div><div><span>Waiting</span><b>${a.days==null?'Ask the rescue':a.days+' days'}</b></div></div><div class="src">${a.orgUrl&&/^https?:/.test(a.orgUrl)?`<a href="${esc(a.orgUrl)}" target="_blank" rel="noopener"><b>${esc(a.org)}</b></a>`:`<b>${esc(a.org)}</b>`}, ${esc(a.city)}<br>Found on ${a.src.length} source${a.src.length>1?'s, merged into this one listing':''}:<ul>${a.src.map(s=>`<li>${SRC[s]}</li>`).join('')}</ul></div>${a.url&&/^https?:/.test(a.url)?`<a class="btn alt" href="${esc(a.url)}" target="_blank" rel="noopener">See ${esc(a.name)}${/s$/i.test(a.name)?"'":"'s"} full listing</a>`:`<button class="btn alt" type="button" id="ask">Ask about ${esc(a.name)}</button>`}<div id="askMsg" aria-live="polite"></div></div>`;
+ $('sheet').innerHTML=`<div class="pic">${face(a,i)}<button class="close" type="button" id="x" aria-label="Close">×</button></div><div class="body"><h2 id="mName">${esc(a.name)}</h2><p class="desc">${esc(a.desc||'')}</p><div class="traits"><div><span>Breed</span><b>${esc(a.breed)}</b></div><div><span>Age</span><b>${esc(a.ageT)}</b></div><div><span>Sex</span><b>${esc(a.sex)}</b></div><div><span>Size</span><b>${esc(LABEL[a.size]||a.size)}</b></div><div><span>Good with</span><b>${a.good.length?a.good.join(', '):'Ask the rescue'}</b></div><div><span>Waiting</span><b>${a.days==null?'Ask the rescue':a.days+' days'}</b></div></div><div class="src">${a.orgUrl&&/^https?:/.test(a.orgUrl)?`<a href="${esc(a.orgUrl)}" target="_blank" rel="noopener"><b>${esc(a.org)}</b></a>`:`<b>${esc(a.org)}</b>`}, ${esc(a.city)}<br>Found on ${a.src.length} source${a.src.length>1?'s, merged into this one listing':''}:<ul>${a.src.map(s=>`<li>${SRC[s]}</li>`).join('')}</ul></div>${a.url&&/^https?:/.test(a.url)?`<a class="btn alt" href="${esc(a.url)}" target="_blank" rel="noopener">See ${esc(a.name)}${/s$/i.test(a.name)?"'":"'s"} full listing</a>`:`<button class="btn alt" type="button" id="ask">Ask about ${esc(a.name)}</button>`}<div id="askMsg" aria-live="polite"></div></div>`;
  $('modal').classList.add('on');$('x').focus();$('x').onclick=close;if($('ask'))$('ask').onclick=()=>{$('askMsg').innerHTML=`<div class="ok">Demo: your inquiry would go straight to ${esc(a.org)}.</div>`}}
 function close(){$('modal').classList.remove('on')}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-$('grid').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();const id=f.dataset.fav;favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];saveFavs();render();return}const c=e.target.closest('.card');if(c)open(c.dataset.id)});
+$('grid').addEventListener('click',e=>{if(e.target.id==='wider'){$('mi').value='';render();return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();const id=f.dataset.fav;favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];saveFavs();render();return}const c=e.target.closest('.card');if(c)open(c.dataset.id)});
 $('grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('card'))open(e.target.dataset.id)});
 // Location: a typed ZIP code (looked up in data/zips.json) or the browser's location.
 function setOrigin(o,label){ORIGIN=o;$('where').textContent=o?`Showing distances from ${label}.`:label||'';if(o&&$('sort').value==='fresh')$('sort').value='near';render()}
-async function zipLookup(){const z=$('zip').value.trim();if(!z){if(ORIGIN&&!$('zip').dataset.geo)setOrigin(null,'');return}
+let ZIPLAST=null;
+async function zipLookup(){const z=$('zip').value.trim();if(z===ZIPLAST)return;ZIPLAST=z;if(!z){if(ORIGIN&&!$('zip').dataset.geo)setOrigin(null,'');return}
  if(!/^\d{5}$/.test(z)){setOrigin(null,'Enter a 5-digit ZIP code.');return}
  try{if(!ZIPS){const r=await fetch('data/zips.json');ZIPS=r.ok?await r.json():{}}}catch(e){ZIPS={}}
- const ll=ZIPS[z];$('zip').dataset.geo='';ll?setOrigin({lat:ll[0],lon:ll[1]},'ZIP '+z):setOrigin(null,`ZIP ${z} is outside the pilot area around Louisville, so distances are off.`)}
+ const ll=ZIPS[z];$('zip').dataset.geo='';ll?setOrigin({lat:ll[0]/100,lon:ll[1]/100},'ZIP '+z):setOrigin(null,`We couldn\u2019t find ZIP ${z}. Check the number and try again.`)}
 $('zip').addEventListener('change',zipLookup);
 $('zip').addEventListener('input',()=>{if(/^\d{5}$/.test($('zip').value.trim()))zipLookup()});
 $('geo').onclick=()=>{if(!navigator.geolocation){$('where').textContent='Your browser can’t share location. Type a ZIP code instead.';return}
- $('where').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{$('zip').value='';$('zip').dataset.geo='1';setOrigin({lat:p.coords.latitude,lon:p.coords.longitude},'your location')},()=>{$('where').textContent='Location wasn’t shared. Type a ZIP code instead.'},{timeout:10000,maximumAge:600000})};
+ $('where').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{$('zip').value='';ZIPLAST='';$('zip').dataset.geo='1';setOrigin({lat:p.coords.latitude,lon:p.coords.longitude},'your location')},()=>{$('where').textContent='Location wasn’t shared. Type a ZIP code instead.'},{timeout:10000,maximumAge:600000})};
 $('searchForm').addEventListener('submit',async e=>{e.preventDefault();location.hash='adopt';await zipLookup();render()});
 for(const id of ['q','sp','sort','favOnly','mi'])$(id).addEventListener('input',render);
 $('clear').onclick=()=>{for(const k in st)st[k].clear();for(const c of document.querySelectorAll('aside input'))c.checked=false;$('q').value='';$('sp').value='';$('mi').value='';render()};
@@ -279,13 +286,14 @@ function parse(t){const L=t.toLowerCase(),v={};
  v.sex=/\b(boy|male|he|him|his|neutered)\b/.test(L)?'Male':/\b(girl|female|she|her|spayed)\b/.test(L)?'Female':'Unknown';
  const c=t.match(/in\s+([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)?),?\s*(?:KY|Kentucky)/);v.city=c?c[1]:'';
  const good=[];const ok=w=>new RegExp(`(good|great|fine|does well|loves?)[^.]*\\b${w}`).test(L)&&!new RegExp(`not[^.]*\\b${w}`).test(L);
- if(ok('kids'))good.push('Kids');if(ok('dogs'))good.push('Dogs');if(ok('cats'))good.push('Cats');v.good=good.join(', ');return v}
-function fill(v){$('f_name').value=v.name;$('f_sp').value=v.sp;$('f_breed').value=v.breed;$('f_age').value=v.age;$('f_sex').value=v.sex;$('f_city').value=v.city;$('f_good').value=v.good;$('pubMsg').innerHTML='<p class="note">Check each field, fix anything the builder missed, then publish.</p>'}
+ if(ok('kids'))good.push('Kids');if(ok('dogs'))good.push('Dogs');if(ok('cats'))good.push('Cats');v.good=good.join(', ');
+ const w=t.match(/(\d+(?:\.\d+)?)\s*(?:lb|lbs|pound)/i);v.lbs=w?w[1]:'';return v}
+function fill(v){$('f_name').value=v.name;$('f_sp').value=v.sp;$('f_breed').value=v.breed;$('f_age').value=v.age;$('f_sex').value=v.sex;$('f_city').value=v.city;$('f_lbs').value=v.lbs||'';$('f_good').value=v.good;$('pubMsg').innerHTML='<p class="note">Check each field, fix anything the builder missed, then publish.</p>'}
 $('build').onclick=()=>fill(parse($('post').value));
 $('sample2').onclick=()=>{$('post').value='Say hi to Clementine! This 8 month old calico girl is a little shy at first but warms up fast. She does well with other cats and kids. Spayed and vaccinated. Fostering in Lexington, KY. Comment or DM to apply 💛';fill(parse($('post').value))};
 $('lf').addEventListener('submit',e=>{e.preventDefault();const name=$('f_name').value.trim();if(!name){$('pubMsg').innerHTML='<p class="note">Add a name first.</p>';return}
  const sp=$('f_sp').value,age=$('f_age').value.trim(),m=parseFloat(age)||1,unit=/y/.test(age)?12:/w/.test(age)?0.25:1,mos=m*unit;
- const a={id:'n'+Date.now(),name,sp,breed:$('f_breed').value.trim()||'Mixed breed',age:mos<6?'Baby':mos<24?'Young':mos<96?'Adult':'Senior',ageT:age||'Unknown',sex:$('f_sex').value,size:sp==='cat'?'Small':'Medium',city:($('f_city').value.trim()||'Kentucky')+($('f_city').value.trim()?', KY':''),org:$('f_org').value.trim(),src:['post','fb'],good:GOOD.filter(g=>$('f_good').value.toLowerCase().includes(g.toLowerCase())),fresh:0,days:0,coat:sp==='cat'?['#e9e4dc','#d08a3e']:['#c98b4a','#ffffff'],desc:$('post').value.slice(0,160)};
+ const a={id:'n'+Date.now(),name,sp,breed:$('f_breed').value.trim()||'Mixed breed',age:ageGroup(mos),ageT:age||'Unknown',sex:$('f_sex').value,size:parseFloat($('f_lbs').value)?sizeGroup(parseFloat($('f_lbs').value)):sp==='cat'?'Small':'Medium',city:($('f_city').value.trim()||'Kentucky')+($('f_city').value.trim()?', KY':''),org:$('f_org').value.trim(),src:['post','fb'],good:GOOD.filter(g=>$('f_good').value.toLowerCase().includes(g.toLowerCase())),fresh:0,days:0,coat:sp==='cat'?['#e9e4dc','#d08a3e']:['#c98b4a','#ffffff'],desc:$('post').value.slice(0,160)};
  const ll=cityLL(a.city);if(ll){a.lat=ll[0];a.lon=ll[1]}
  A.unshift(a);stats();render();$('pubMsg').innerHTML=`<div class="ok">${esc(name)} is live on Save Them All. Demo: the real version would also post to your connected Facebook Page.</div><p><a href="#adopt">See ${esc(name)} in Adopt</a></p>`});
 // Views

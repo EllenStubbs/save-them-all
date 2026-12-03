@@ -48,7 +48,15 @@ function normalize(json, sp) {
     const pic = picRef ? find('pictures', picRef.id)?.attributes : null;
     const orgRef = rel.orgs?.data?.[0];
     const org = orgRef ? find('orgs', orgRef.id)?.attributes || {} : {};
-    const size = String(at.sizeGroup || '').replace(/^x-?large$/i, 'Large') || 'Medium';
+    // Size by weight when the rescue gives one: under 10, 10-49, 50-99, 100+ lbs.
+    const w = parseFloat(at.sizeCurrent);
+    const lbs = Number.isFinite(w) && w > 0 ? (/kilo|kg/i.test(at.sizeUOM || '') ? w * 2.2046 : w) : null;
+    const size = lbs ? (lbs < 10 ? 'Small' : lbs < 50 ? 'Medium' : lbs < 100 ? 'Large' : 'X-Large')
+      : /^x-?large$/i.test(at.sizeGroup || '') ? 'X-Large' : (at.sizeGroup || 'Medium');
+    // Age by birth date when given: under 1, 1-3, 3-9, 10+ years.
+    const bornH = hoursSince(at.birthDate);
+    const mos = bornH == null ? null : bornH / 24 / 30.44;
+    const age = mos == null ? at.ageGroup : mos < 12 ? 'Baby' : mos < 36 ? 'Young' : mos < 120 ? 'Adult' : 'Senior';
     const good = [];
     if (yes(at.isKidsOk)) good.push('Kids');
     if (yes(at.isDogsOk)) good.push('Dogs');
@@ -60,10 +68,11 @@ function normalize(json, sp) {
       name: decode(at.name) || 'Unnamed',
       sp,
       breed: decode(at.breedString || at.breedPrimary) || (sp === 'dog' ? 'Mixed breed dog' : 'Domestic cat'),
-      age: ['Baby', 'Young', 'Adult', 'Senior'].includes(at.ageGroup) ? at.ageGroup : 'Adult',
+      age: ['Baby', 'Young', 'Adult', 'Senior'].includes(age) ? age : 'Adult',
       ageT: decode(at.ageString) || at.ageGroup || 'Age unknown',
       sex: at.sex || 'Unknown',
-      size: ['Small', 'Medium', 'Large'].includes(size) ? size : 'Medium',
+      size: ['Small', 'Medium', 'Large', 'X-Large'].includes(size) ? size : 'Medium',
+      lbs: lbs ? Math.round(lbs) : null,
       city: decode(org.citystate || [org.city, org.state].filter(Boolean).join(', ')) || 'Kentucky area',
       org: decode(org.name) || 'Rescue organization',
       orgUrl: org.url || null,

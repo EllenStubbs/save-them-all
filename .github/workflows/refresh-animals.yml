@@ -26,8 +26,8 @@ jobs:
         env:
           RESCUEGROUPS_API_KEY: ${{ secrets.RESCUEGROUPS_API_KEY }}
           SEARCH_POSTAL: '40202'   # Louisville
-          SEARCH_MILES: '100'
-          MAX_PER_SPECIES: '250'
+          SEARCH_MILES: '250'
+          MAX_PER_SPECIES: '500'
         run: node scripts/fetch-animals.mjs
 
       - name: Commit the new data if it changed
